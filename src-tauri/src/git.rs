@@ -378,8 +378,68 @@ pub async fn delete_branch(path: &str, name: &str, force: bool) -> Result<String
     run_git_write(path, &["branch", flag, name]).await
 }
 
+async fn resolve_default_remote(path: &str) -> Result<String, String> {
+    let remotes_raw = run_git_readonly(path, &["remote"])
+        .await
+        .unwrap_or_default();
+    let remotes: Vec<&str> = remotes_raw
+        .lines()
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .collect();
+    if remotes.is_empty() {
+        return Err("当前仓库尚未配置远程仓库 (remote)".to_string());
+    }
+    if remotes.contains(&"origin") {
+        Ok("origin".to_string())
+    } else {
+        Ok(remotes[0].to_string())
+    }
+}
+
 pub async fn pull(path: &str) -> Result<String, String> {
-    run_git_write(path, &["pull"]).await
+    match run_git_write(path, &["pull"]).await {
+        Ok(out) => Ok(out),
+        Err(err) => {
+            if err.contains("no tracking information")
+                || err.contains("set-upstream")
+                || err.contains("no upstream")
+            {
+                let branch = run_git_readonly(path, &["symbolic-ref", "--short", "HEAD"])
+                    .await
+                    .map(|s| s.trim().to_string())
+                    .unwrap_or_default();
+                if branch.is_empty() {
+                    return Err("当前处于游离 HEAD 状态，请先切换到具体分支后再拉取".to_string());
+                }
+                let remote = resolve_default_remote(path).await?;
+                match run_git_write(path, &["pull", &remote, &branch]).await {
+                    Ok(out) => {
+                        // Automatically bind upstream tracking so future pull/push and ahead/behind work seamlessly
+                        let upstream = format!("{}/{}", remote, branch);
+                        let _ = run_git_write(
+                            path,
+                            &["branch", "--set-upstream-to", &upstream, &branch],
+                        )
+                        .await;
+                        Ok(out)
+                    }
+                    Err(pull_err) => {
+                        if pull_err.contains("couldn't find remote ref") {
+                            Err(format!(
+                                "远程 {} 上不存在分支「{}」，请先执行推送 (Push) 创建远程分支",
+                                remote, branch
+                            ))
+                        } else {
+                            Err(pull_err)
+                        }
+                    }
+                }
+            } else {
+                Err(err)
+            }
+        }
+    }
 }
 
 pub async fn push(path: &str) -> Result<String, String> {
@@ -387,7 +447,8 @@ pub async fn push(path: &str) -> Result<String, String> {
         Ok(out) => Ok(out),
         Err(err) => {
             if err.contains("has no upstream branch") || err.contains("set-upstream") {
-                run_git_write(path, &["push", "-u", "origin", "HEAD"]).await
+                let remote = resolve_default_remote(path).await?;
+                run_git_write(path, &["push", "-u", &remote, "HEAD"]).await
             } else {
                 Err(err)
             }
