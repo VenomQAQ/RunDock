@@ -1,0 +1,250 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #0b0d12;
+  --bg-sidebar: rgba(13, 17, 25, 0.52);
+  --bg-surface: rgba(22, 27, 38, 0.76);
+  --bg-surface-hover: rgba(32, 39, 54, 0.85);
+  --bg-surface-active: rgba(38, 48, 66, 0.86);
+  --bg-console: rgba(7, 9, 13, 0.92);
+  --bg-input: rgba(11, 14, 21, 0.72);
+  --bg-segment: rgba(9, 12, 18, 0.56);
+  --bg-segment-active: rgba(45, 56, 76, 0.85);
+
+  --bg-glass-modal: rgba(20, 24, 34, 0.82);
+  --bg-glass-popover: rgba(18, 22, 32, 0.92);
+  --bg-backdrop: rgba(4, 6, 10, 0.52);
+
+  --border-subtle: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.22);
+  --border-glass: rgba(226, 232, 240, 0.14);
+  --border-accent: rgba(56, 189, 248, 0.5);
+
+  --text-primary: #edf2f7;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent: #38bdf8;
+  --accent-hover: #7dd3fc;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --accent-text: #7dd3fc;
+
+  --btn-primary-bg: #38bdf8;
+  --btn-primary-hover: #56c9fa;
+  --btn-primary-fg: #071018;
+  --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.22);
+
+  --status-running: #34d399;
+  --status-running-soft: rgba(52, 211, 153, 0.14);
+  --status-build: #60a5fa;
+  --status-build-soft: rgba(96, 165, 250, 0.14);
+  --status-danger: #f87171;
+  --status-danger-soft: rgba(248, 113, 113, 0.14);
+  --status-idle: #64748b;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22);
+  --shadow-modal: 0 28px 70px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: linear-gradient(180deg, #fcfdff 0%, #f4f7fc 100%);
+  --bg-sidebar: rgba(241, 245, 251, 0.42);
+  --bg-surface: rgba(255, 255, 255, 0.78);
+  --bg-surface-hover: rgba(255, 255, 255, 0.94);
+  --bg-surface-active: rgba(255, 255, 255, 0.95);
+  --bg-console: #0f131a;
+  --bg-input: rgba(255, 255, 255, 0.76);
+  --bg-segment: rgba(15, 23, 42, 0.06);
+  --bg-segment-active: rgba(255, 255, 255, 0.94);
+
+  --bg-glass-modal: rgba(248, 250, 253, 0.84);
+  --bg-glass-popover: rgba(255, 255, 255, 0.94);
+  --bg-backdrop: rgba(15, 23, 42, 0.24);
+
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.14);
+  --border-glass: rgba(255, 255, 255, 0.72);
+  --border-accent: rgba(0, 113, 227, 0.45);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #7c8aa0;
+
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --accent-soft: rgba(0, 113, 227, 0.11);
+  --accent-text: #0066cc;
+
+  --btn-primary-bg: #0071e3;
+  --btn-primary-hover: #0077ed;
+  --btn-primary-fg: #ffffff;
+  --btn-primary-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 113, 227, 0.16);
+
+  --status-running: #059669;
+  --status-running-soft: rgba(5, 150, 105, 0.11);
+  --status-build: #2563eb;
+  --status-build-soft: rgba(37, 99, 235, 0.11);
+  --status-danger: #dc2626;
+  --status-danger-soft: rgba(220, 38, 38, 0.10);
+  --status-idle: #94a3b8;
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.03);
+  --shadow-modal: 0 24px 64px -12px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+.font-mono-code {
+  font-family: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Apple Liquid Glass Materials */
+.surface-sidebar {
+  background: var(--bg-sidebar);
+  -webkit-backdrop-filter: blur(28px) saturate(1.45);
+  backdrop-filter: blur(28px) saturate(1.45);
+}
+
+.surface-canvas {
+  background: var(--bg-canvas);
+}
+
+.glass-backdrop {
+  background: var(--bg-backdrop);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.glass-modal {
+  background: var(--bg-glass-modal);
+  -webkit-backdrop-filter: blur(32px) saturate(1.65);
+  backdrop-filter: blur(32px) saturate(1.65);
+}
+
+.glass-popover {
+  background: var(--bg-glass-popover);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+}
+
+.btn-primary {
+  background-color: var(--btn-primary-bg);
+  color: var(--btn-primary-fg);
+  border: 1px solid transparent;
+  box-shadow: var(--btn-primary-shadow);
+  transition: background-color 150ms ease, transform 120ms ease, opacity 150ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--btn-primary-hover);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-accent-soft {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid var(--border-accent);
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.btn-accent-soft:hover:not(:disabled) {
+  background-color: rgba(0, 113, 227, 0.16);
+}
+
+[data-theme="dark"] .btn-accent-soft:hover:not(:disabled) {
+  background-color: rgba(56, 189, 248, 0.2);
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.42);
+}
+
+::selection {
+  background: rgba(56, 189, 248, 0.28);
+}
+
+/* macOS overlay drag region */
+[data-tauri-drag-region] {
+  -webkit-app-region: drag;
+}
+
+button,
+input,
+select,
+textarea,
+a,
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.85);
+  }
+}
+
+.animate-pulse-dot {
+  animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes workspace-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.animate-workspace-progress {
+  animation: workspace-progress 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
