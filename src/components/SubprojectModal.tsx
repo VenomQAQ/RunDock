@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { X, FolderOpen, Layers, Loader2 } from "lucide-react";
 import type { Project } from "../types";
 import { api } from "../api";
+import { getPathBasename, getRelativeSubPath } from "../utils/platform";
 
 interface SubprojectModalProps {
   parentProject: Project;
@@ -33,17 +34,11 @@ export const SubprojectModal: React.FC<SubprojectModalProps> = ({
       if (!picked) return;
 
       // Convert to relative path if inside parentProject.path for cleaner display
-      const normalizedParent = parentProject.path.replace(/\/+$/, "");
-      let displayPath = picked;
-      if (picked === normalizedParent) {
-        displayPath = ".";
-      } else if (picked.startsWith(`${normalizedParent}/`)) {
-        displayPath = picked.slice(normalizedParent.length + 1);
-      }
+      const displayPath = getRelativeSubPath(parentProject.path, picked);
       setSubPath(displayPath);
 
       if (!name.trim()) {
-        const base = picked.split("/").filter(Boolean).pop() ?? "";
+        const base = getPathBasename(picked);
         if (base) setName(base);
       }
       setError(null);

@@ -18,6 +18,24 @@ use std::sync::Arc;
 use tauri::{AppHandle, Manager, State, Theme};
 use tokio::sync::RwLock;
 
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Strip Windows `\\?\` verbatim path prefix returned by `std::fs::canonicalize`
+/// so stored paths remain clean and compatible with `cmd.exe`, Git, and Node tools.
+fn normalize_canonical_path(path: String) -> String {
+    #[cfg(target_os = "windows")]
+    {
+        if let Some(unc) = path.strip_prefix(r"\\?\UNC\") {
+            return format!(r"\\{}", unc);
+        }
+        if let Some(stripped) = path.strip_prefix(r"\\?\") {
+            return stripped.to_string();
+        }
+    }
+    path
+}
+
 pub struct AppState {
     pub store: Arc<RwLock<AppStore>>,
     pub processes: ProcessManager,
@@ -40,11 +58,21 @@ pub async fn import_projects(
     let mut added = Vec::new();
 
     for raw_path in paths {
-        let canonical = std::fs::canonicalize(&raw_path)
-            .map(|p| p.to_string_lossy().to_string())
-            .unwrap_or(raw_path);
+        let canonical = normalize_canonical_path(
+            std::fs::canonicalize(&raw_path)
+                .map(|p| p.to_string_lossy().to_string())
+                .unwrap_or(raw_path),
+        );
 
-        if store.projects.iter().any(|p| p.path == canonical) {
+        #[cfg(target_os = "windows")]
+        let already_exists = store
+            .projects
+            .iter()
+            .any(|p| p.path.eq_ignore_ascii_case(&canonical));
+        #[cfg(not(target_os = "windows"))]
+        let already_exists = store.projects.iter().any(|p| p.path == canonical);
+
+        if already_exists {
             continue;
         }
 
@@ -137,7 +165,11 @@ pub async fn create_subproject(
         }
     };
 
-    let resolved_str = resolved.to_string_lossy().to_string();
+    let resolved_str = normalize_canonical_path(
+        std::fs::canonicalize(&resolved)
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or_else(|_| resolved.to_string_lossy().to_string()),
+    );
     let mut sub = scan_project_local(&resolved_str)?;
     let trimmed_name = name.trim();
     if !trimmed_name.is_empty() {
@@ -278,6 +310,10 @@ pub async fn set_theme(
             Theme::Dark
         };
         let _ = window.set_theme(Some(native_theme));
+        #[cfg(target_os = "windows")]
+        {
+            let _ = window_vibrancy::apply_mica(&window, Some(normalized != "light"));
+        }
     }
     Ok(normalized)
 }
@@ -481,10 +517,28 @@ pub fn open_in_finder(path: String) -> Result<(), String> {
     if !Path::new(&path).exists() {
         return Err("路径不存在".to_string());
     }
-    Command::new("open")
-        .arg(&path)
-        .spawn()
-        .map_err(|e| format!("打开 Finder 失败: {}", e))?;
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| format!("打开 Finder 失败: {}", e))?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let normalized = path.replace('/', "\\");
+        Command::new("explorer")
+            .arg(&normalized)
+            .spawn()
+            .map_err(|e| format!("打开资源管理器失败: {}", e))?;
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        Command::new("xdg-open")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| format!("打开文件管理器失败: {}", e))?;
+    }
     Ok(())
 }
 
@@ -493,10 +547,40 @@ pub fn open_in_terminal(path: String) -> Result<(), String> {
     if !Path::new(&path).exists() {
         return Err("路径不存在".to_string());
     }
-    Command::new("open")
-        .args(["-a", "Terminal", &path])
-        .spawn()
-        .map_err(|e| format!("打开终端失败: {}", e))?;
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .args(["-a", "Terminal", &path])
+            .spawn()
+            .map_err(|e| format!("打开终端失败: {}", e))?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let normalized = path.replace('/', "\\");
+        // Prefer Windows Terminal if installed; fall back to PowerShell / cmd
+        let wt_res = Command::new("wt.exe").args(["-d", &normalized]).spawn();
+        if wt_res.is_err() {
+            Command::new("cmd")
+                .args(["/C", "start", "", "/D", &normalized, "powershell.exe", "-NoExit"])
+                .creation_flags(CREATE_NO_WINDOW)
+                .spawn()
+                .or_else(|_| {
+                    Command::new("cmd")
+                        .args(["/C", "start", "", "/D", &normalized, "cmd.exe"])
+                        .creation_flags(CREATE_NO_WINDOW)
+                        .spawn()
+                })
+                .map_err(|e| format!("打开终端失败: {}", e))?;
+        }
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        Command::new("x-terminal-emulator")
+            .current_dir(&path)
+            .spawn()
+            .map_err(|e| format!("打开终端失败: {}", e))?;
+    }
     Ok(())
 }
 
@@ -505,10 +589,29 @@ pub fn open_url(url: String) -> Result<(), String> {
     if !url.starts_with("http://") && !url.starts_with("https://") {
         return Err("仅支持打开 http/https 链接".to_string());
     }
-    Command::new("open")
-        .arg(&url)
-        .spawn()
-        .map_err(|e| format!("打开浏览器失败: {}", e))?;
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("open")
+            .arg(&url)
+            .spawn()
+            .map_err(|e| format!("打开浏览器失败: {}", e))?;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", &url])
+            .creation_flags(CREATE_NO_WINDOW)
+            .spawn()
+            .map_err(|e| format!("打开浏览器失败: {}", e))?;
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        Command::new("xdg-open")
+            .arg(&url)
+            .spawn()
+            .map_err(|e| format!("打开浏览器失败: {}", e))?;
+    }
     Ok(())
 }
 

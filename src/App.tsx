@@ -22,6 +22,12 @@ import { AiScanPreviewModal } from "./components/AiScanPreviewModal";
 import { ProjectInfoModal } from "./components/ProjectInfoModal";
 import { HelpModal } from "./components/HelpModal";
 import { SubprojectModal } from "./components/SubprojectModal";
+import {
+  normalizeSlashes,
+  pathsEqual,
+  platformName,
+  stripTrailingSlashes,
+} from "./utils/platform";
 
 const MAX_CLIENT_LOG_LINES = 5000;
 
@@ -99,9 +105,10 @@ export const App: React.FC = () => {
     activeTaskKeyRef.current = activeTaskKey;
   }, [activeTaskKey]);
 
-  // Apply theme attribute to document
+  // Apply theme & platform attributes to document
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-platform", platformName);
   }, [theme]);
 
   // Initial load & Tauri event subscriptions
@@ -501,15 +508,13 @@ export const App: React.FC = () => {
     // Auto-create or update detected subprojects for top-level projects
     let subCreatedOrUpdated = 0;
     if (!target.parentId && selectedSubprojects.length > 0) {
-      const normalizedParent = target.path.replace(/\/+$/, "");
+      const normalizedParent = stripTrailingSlashes(normalizeSlashes(target.path));
       const existingSubs = projects.filter((p) => p.parentId === target.id);
 
       for (const cand of selectedSubprojects) {
-        const rel = cand.path.replace(/^\.\/+/, "").replace(/\/+$/, "");
+        const rel = stripTrailingSlashes(normalizeSlashes(cand.path).replace(/^\.\/+/, ""));
         const expectedFullPath = `${normalizedParent}/${rel}`;
-        const existing = existingSubs.find(
-          (s) => s.path.replace(/\/+$/, "") === expectedFullPath
-        );
+        const existing = existingSubs.find((s) => pathsEqual(s.path, expectedFullPath));
 
         try {
           if (existing) {

@@ -108,14 +108,14 @@ body,
   overflow: hidden;
   background: transparent;
   color: var(--text-primary);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "PingFang SC", "Helvetica Neue", sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Inter", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Helvetica Neue", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
 .font-mono-code {
-  font-family: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  font-family: "SF Mono", "Cascadia Code", "JetBrains Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 
@@ -123,11 +123,19 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Apple Liquid Glass Materials */
+/* Apple Liquid Glass / Windows Mica Materials */
 .surface-sidebar {
   background: var(--bg-sidebar);
   -webkit-backdrop-filter: blur(28px) saturate(1.45);
   backdrop-filter: blur(28px) saturate(1.45);
+}
+
+[data-platform="windows"] .surface-sidebar {
+  background: rgba(13, 17, 25, 0.88);
+}
+
+[data-platform="windows"][data-theme="light"] .surface-sidebar {
+  background: rgba(241, 245, 251, 0.9);
 }
 
 .surface-canvas {

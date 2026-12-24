@@ -14,6 +14,8 @@ use tauri::{Manager, RunEvent, Theme, WindowEvent};
 use tokio::sync::RwLock;
 #[cfg(target_os = "macos")]
 use window_vibrancy::{NSVisualEffectMaterial, apply_vibrancy};
+#[cfg(target_os = "windows")]
+use window_vibrancy::apply_mica;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -39,6 +41,10 @@ pub fn run() {
                 #[cfg(target_os = "macos")]
                 {
                     let _ = apply_vibrancy(&window, NSVisualEffectMaterial::Sidebar, None, Some(12.0));
+                }
+                #[cfg(target_os = "windows")]
+                {
+                    let _ = apply_mica(&window, Some(initial_theme != "light"));
                 }
             }
             Ok(())

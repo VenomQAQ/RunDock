@@ -39,6 +39,7 @@ import { api } from "../api";
 import { LogConsole, type ConsoleMode } from "./LogConsole";
 import { GitBranchDropdown } from "./GitBranchDropdown";
 import { GitPanel } from "./GitPanel";
+import { fileManagerName, getRelativeSubPath } from "../utils/platform";
 
 interface ProjectWorkspaceProps {
   project: Project;
@@ -607,10 +608,10 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
           <button
             onClick={onOpenFinder}
             className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded px-1.5 py-0.5 transition-colors hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"
-            title="在 Finder 中打开"
+            title={`在 ${fileManagerName} 中打开`}
           >
             <FolderOpen className="h-3 w-3" />
-            <span>Finder</span>
+            <span>{fileManagerName}</span>
           </button>
           <button
             onClick={onOpenTerminal}
@@ -674,12 +675,8 @@ export const ProjectWorkspace: React.FC<ProjectWorkspaceProps> = ({
             )
           ).length;
           const anyRunnable = subProjects.some((sub) => sub.commands.length > 0);
-          const getRelPath = (subPath: string) => {
-            const base = project.path.replace(/\/+$/, "");
-            if (subPath === base) return ".";
-            if (subPath.startsWith(`${base}/`)) return subPath.slice(base.length + 1);
-            return subPath;
-          };
+          const getRelPath = (subPath: string) =>
+            getRelativeSubPath(project.path, subPath);
 
           return (
             <section
