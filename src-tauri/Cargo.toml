@@ -1,6 +1,6 @@
 [package]
 name = "project-run-manager"
-version = "0.1.0"
+version = "0.2.0"
 description = "High-performance local project run and build manager"
 authors = ["venom"]
 edition = "2021"

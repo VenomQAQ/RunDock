@@ -2,7 +2,7 @@
   <img src="src-tauri/icons/icon-1024.png" alt="RunDock Logo" width="96" height="96" />
   <h1>RunDock</h1>
   <p><strong>轻量、高性能的本地多项目启动、编译、日志与 Git 桌面工作台</strong></p>
-  <p>基于 Tauri 2 + React 19 + Rust 构建 · 目前支持 macOS（Windows 适配计划中）</p>
+  <p>基于 Tauri 2 + React 19 + Rust 构建 · 支持 macOS 与 Windows</p>
   <p>
     <strong>简体中文</strong> · <a href="./README.en.md">English</a> · <a href="https://github.com/VenomQAQ/RunDock/releases">下载安装包 (Releases)</a>
   </p>
@@ -106,7 +106,7 @@ RunDock 底层通过本机登录 Shell（`zsh -l -c`）在目标目录执行命�
 ## 下载与安装
 
 - **macOS (Apple Silicon)**：前往 [Releases](https://github.com/VenomQAQ/RunDock/releases) 下载 `RunDock_*_aarch64.dmg`，双击后将 `RunDock.app` 拖入「应用程序（Applications）」即可。
-- **Windows**：当前版本（`v0.1.0`）暂仅支持 macOS（进程组管理与 Finder/Terminal 调用依赖 macOS/Unix 接口），Windows 适配已在规划中。
+- **Windows (x64)**：前往 [Releases](https://github.com/VenomQAQ/RunDock/releases) 下载 `RunDock_*_x64-setup.exe` 或 `RunDock_*_x64_en-US.msi` 双击安装即可。
 
 > **macOS 安装提示**：因开源个人构建暂未配置 Apple 开发者公证，从浏览器或微信下载 `.dmg` 后首次打开如提示「已损坏，无法打开」，请将 `RunDock.app` 拖入 `/Applications` 后在终端执行一次：
 > ```bash
