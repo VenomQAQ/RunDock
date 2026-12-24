@@ -17,6 +17,7 @@ import {
 import type { LogLine, RunningTaskInfo } from "../types";
 import { parseAnsiWithLinks, stripAnsi } from "../utils/ansi";
 import { api } from "../api";
+import { modKey } from "../utils/platform";
 
 export type ConsoleMode = "task" | "shell";
 
@@ -518,7 +519,7 @@ export const LogConsole: React.FC<LogConsoleProps> = ({
                           className={`rounded-xs underline decoration-sky-400/45 underline-offset-2 transition-colors hover:bg-sky-400/12 hover:decoration-sky-300 ${
                             modKeyDown ? "cursor-pointer decoration-sky-300" : "cursor-text"
                           }`}
-                          title="按住 ⌘ 并单击在浏览器中打开"
+                          title={`按住 ${modKey} 并单击在浏览器中打开`}
                         >
                           {content}
                         </a>
@@ -546,7 +547,7 @@ export const LogConsole: React.FC<LogConsoleProps> = ({
             color: "#CBD5E1",
           }}
         >
-          <span className="text-[10.5px] text-slate-400">⌘ + 单击</span>
+          <span className="text-[10.5px] text-slate-400">{modKey} + 单击</span>
           <button
             type="button"
             onClick={() => handleOpenLink(hoveredLink.url)}

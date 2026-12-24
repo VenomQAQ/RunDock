@@ -35,6 +35,12 @@ pub fn save_store(store: &AppStore) -> Result<(), String> {
     let json = serde_json::to_string_pretty(store)
         .map_err(|e| format!("序列化配置失败: {}", e))?;
     fs::write(&tmp_path, json).map_err(|e| format!("写入临时配置文件失败: {}", e))?;
+    #[cfg(target_os = "windows")]
+    {
+        if path.exists() {
+            let _ = fs::remove_file(&path);
+        }
+    }
     fs::rename(&tmp_path, &path).map_err(|e| format!("原子保存配置文件失败: {}", e))?;
     Ok(())
 }

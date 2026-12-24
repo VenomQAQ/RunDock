@@ -112,6 +112,9 @@ async fn exec_git_raw(path: &str, args: &[&str]) -> Result<String, String> {
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped());
 
+    #[cfg(target_os = "windows")]
+    cmd.creation_flags(0x0800_0000);
+
     let child = cmd.spawn().map_err(|e| format!("执行 git 失败: {}", e))?;
     let output = match tokio::time::timeout(Duration::from_secs(30), child.wait_with_output()).await
     {

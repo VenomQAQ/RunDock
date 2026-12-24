@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { RunDockLogo } from "./RunDockLogo";
 import type { Project, ProjectCategory, RunningTaskInfo } from "../types";
+import { formatShortcut, getRelativeSubPath as resolveRelSubPath, isMac } from "../utils/platform";
 
 const UNCATEGORIZED_ID = "__uncategorized__";
 
@@ -137,12 +138,8 @@ const SortableProjectRow: React.FC<SortableProjectRowProps> = ({
     boxShadow: isSelected ? "var(--shadow-card)" : "none",
   };
 
-  const getRelativeSubPath = (subPath: string) => {
-    const base = project.path.replace(/\/+$/, "");
-    if (subPath === base) return ".";
-    if (subPath.startsWith(`${base}/`)) return subPath.slice(base.length + 1);
-    return subPath.split("/").slice(-2).join("/");
-  };
+  const getRelativeSubPath = (subPath: string) =>
+    resolveRelSubPath(project.path, subPath, 2);
 
   return (
     <div ref={setNodeRef} style={outerStyle} className="flex flex-col">
@@ -910,10 +907,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       className="surface-sidebar flex h-full w-[274px] shrink-0 flex-col select-none border-r"
       style={{ borderColor: "var(--border-subtle)" }}
     >
-      {/* macOS Traffic Lights Safe Area & Drag Region */}
+      {/* Top Title / macOS Traffic Lights Safe Area & Drag Region */}
       <div
         data-tauri-drag-region
-        className="flex h-[46px] shrink-0 items-center justify-end px-3.5 pt-1"
+        className={`flex h-[46px] shrink-0 items-center px-3.5 pt-1 ${
+          isMac ? "justify-end" : "justify-start"
+        }`}
       >
         <div className="flex items-center gap-2">
           <RunDockLogo className="h-[22px] w-[22px] shrink-0 drop-shadow-xs" />
@@ -945,7 +944,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="搜索项目… ⌘K"
+              placeholder={`搜索项目… ${formatShortcut("K")}`}
               className="h-8 w-full bg-transparent px-2 text-[12.5px] outline-none placeholder:text-[var(--text-muted)]"
               style={{ color: "var(--text-primary)" }}
             />
@@ -962,7 +961,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           <button
             onClick={() => onImportProjects(null)}
-            title="导入项目文件夹（支持多选，⌘I）"
+            title={`导入项目文件夹（支持多选，${formatShortcut("I")}）`}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors hover:border-[var(--border-accent)]"
             style={{
               backgroundColor: "var(--accent-soft)",

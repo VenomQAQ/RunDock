@@ -5,7 +5,7 @@ use crate::models::{
 use crate::port::extract_ports_from_line;
 use chrono::Utc;
 use std::collections::{HashMap, VecDeque};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
@@ -13,6 +13,69 @@ use tauri::{AppHandle, Emitter};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::Command;
 use tokio::sync::{RwLock, mpsc};
+
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+
+/// Build a cross-platform shell command configured for ANSI colors, developer tool PATHs,
+/// hidden console window on Windows, and dedicated process session on Unix.
+fn build_shell_command(work_dir: &Path, command_str: &str) -> Command {
+    #[cfg(unix)]
+    let mut cmd = {
+        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
+        let mut c = Command::new(&shell);
+        c.arg("-l").arg("-c").arg(command_str);
+
+        let home = std::env::var("HOME").unwrap_or_default();
+        let current_path = std::env::var("PATH").unwrap_or_default();
+        let fallback_paths = format!(
+            "{}/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:{}/.volta/bin:{}/.fnm/current/bin:{}",
+            home, home, home, current_path
+        );
+        c.env("PATH", fallback_paths);
+
+        unsafe {
+            c.pre_exec(|| {
+                libc::setsid();
+                Ok(())
+            });
+        }
+        c
+    };
+
+    #[cfg(target_os = "windows")]
+    let mut cmd = {
+        let comspec = std::env::var("COMSPEC").unwrap_or_else(|_| "cmd.exe".to_string());
+        let mut c = Command::new(&comspec);
+        // /D disables AutoRun registry commands; /C runs the command and exits.
+        // raw_arg passes the user command verbatim without extra Rust quote escaping.
+        c.arg("/D").arg("/C").raw_arg(command_str);
+        c.creation_flags(CREATE_NO_WINDOW);
+
+        let user_profile = std::env::var("USERPROFILE").unwrap_or_default();
+        let current_path = std::env::var("PATH").unwrap_or_default();
+        if !user_profile.is_empty() {
+            let extra = format!(
+                "{}\\.cargo\\bin;{}\\.volta\\bin;{}",
+                user_profile, user_profile, current_path
+            );
+            c.env("PATH", extra);
+        }
+        c.env("PYTHONUTF8", "1");
+        c.env("PYTHONIOENCODING", "utf-8");
+        c
+    };
+
+    cmd.current_dir(work_dir)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .stdin(Stdio::piped())
+        .env("FORCE_COLOR", "1")
+        .env("CLICOLOR_FORCE", "1")
+        .env("TERM", "xterm-256color");
+
+    cmd
+}
 
 const MAX_LOG_LINES: usize = 5000;
 const BATCH_INTERVAL_MS: u64 = 50;
@@ -137,35 +200,7 @@ impl ProcessManager {
             return Err(format!("工作目录不存在: {}", work_dir));
         }
 
-        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
-        let mut cmd = Command::new(&shell);
-        cmd.arg("-l")
-            .arg("-c")
-            .arg(command_str)
-            .current_dir(&dir_path)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .stdin(Stdio::piped());
-
-        cmd.env("FORCE_COLOR", "1");
-        cmd.env("CLICOLOR_FORCE", "1");
-        cmd.env("TERM", "xterm-256color");
-
-        let home = std::env::var("HOME").unwrap_or_default();
-        let current_path = std::env::var("PATH").unwrap_or_default();
-        let fallback_paths = format!(
-            "{}/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:{}/.volta/bin:{}/.fnm/current/bin:{}",
-            home, home, home, current_path
-        );
-        cmd.env("PATH", fallback_paths);
-
-        #[cfg(unix)]
-        unsafe {
-            cmd.pre_exec(|| {
-                libc::setsid();
-                Ok(())
-            });
-        }
+        let mut cmd = build_shell_command(&dir_path, command_str);
 
         let mut child = cmd
             .spawn()
@@ -469,43 +504,13 @@ impl ProcessManager {
             return Err(format!("工作目录不存在: {}", work_dir.display()));
         }
 
-        let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
-        let mut cmd = Command::new(&shell);
-        cmd.arg("-l")
-            .arg("-c")
-            .arg(&command.command)
-            .current_dir(&work_dir)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .stdin(Stdio::piped());
-
-        // Keep rich ANSI colors and ensure common macOS dev paths exist
-        cmd.env("FORCE_COLOR", "1");
-        cmd.env("CLICOLOR_FORCE", "1");
-        cmd.env("TERM", "xterm-256color");
-
-        let home = std::env::var("HOME").unwrap_or_default();
-        let current_path = std::env::var("PATH").unwrap_or_default();
-        let fallback_paths = format!(
-            "{}/.cargo/bin:/opt/homebrew/bin:/usr/local/bin:{}/.volta/bin:{}/.fnm/current/bin:{}",
-            home, home, home, current_path
-        );
-        cmd.env("PATH", fallback_paths);
+        let mut cmd = build_shell_command(&work_dir, &command.command);
 
         for env_var in &command.env {
             let k = env_var.key.trim();
             if !k.is_empty() {
                 cmd.env(k, &env_var.value);
             }
-        }
-
-        // Create a dedicated process group / session so we can cleanly kill the entire process tree
-        #[cfg(unix)]
-        unsafe {
-            cmd.pre_exec(|| {
-                libc::setsid();
-                Ok(())
-            });
         }
 
         let mut child = cmd
@@ -936,6 +941,19 @@ impl ProcessManager {
                 }
             }
         }
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            for &pid in &pids {
+                let _ = std::process::Command::new("taskkill")
+                    .args(["/PID", &pid.to_string(), "/T", "/F"])
+                    .creation_flags(CREATE_NO_WINDOW)
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null())
+                    .output();
+            }
+        }
     }
 }
 
@@ -967,4 +985,16 @@ async fn kill_process_group_graceful(pid: u32) {
             libc::kill(-(pid as i32), libc::SIGKILL);
         }
     }
+}
+
+#[cfg(target_os = "windows")]
+async fn kill_process_group_graceful(pid: u32) {
+    let _ = Command::new("taskkill")
+        .args(["/PID", &pid.to_string(), "/T", "/F"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .await;
 }

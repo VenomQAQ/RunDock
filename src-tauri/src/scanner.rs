@@ -148,11 +148,15 @@ pub fn scan_project_local(path_str: &str) -> Result<Project, String> {
             port: None,
             description: Some("运行 Go 服务".to_string()),
         });
+        #[cfg(target_os = "windows")]
+        let go_build_cmd = "go build -o bin/app.exe .".to_string();
+        #[cfg(not(target_os = "windows"))]
+        let go_build_cmd = "go build -o bin/app .".to_string();
         commands.push(ProjectCommand {
             id: Uuid::new_v4().to_string(),
             name: "Go Build".to_string(),
             kind: CommandKind::Build,
-            command: "go build -o bin/app .".to_string(),
+            command: go_build_cmd,
             cwd: None,
             env: Vec::new(),
             port: None,
@@ -168,13 +172,18 @@ pub fn scan_project_local(path_str: &str) -> Result<Project, String> {
         } else if package_manager.is_none() {
             package_manager = Some("python".to_string());
         }
+        #[cfg(target_os = "windows")]
+        let py_bin = "python";
+        #[cfg(not(target_os = "windows"))]
+        let py_bin = "python3";
+
         if path.join("manage.py").exists() {
             push_unique(&mut tech_stack, "Django");
             commands.push(ProjectCommand {
                 id: Uuid::new_v4().to_string(),
                 name: "Django Dev".to_string(),
                 kind: CommandKind::Run,
-                command: "python3 manage.py runserver".to_string(),
+                command: format!("{} manage.py runserver", py_bin),
                 cwd: None,
                 env: Vec::new(),
                 port: Some(8000),
@@ -185,7 +194,7 @@ pub fn scan_project_local(path_str: &str) -> Result<Project, String> {
                 id: Uuid::new_v4().to_string(),
                 name: "Run main.py".to_string(),
                 kind: CommandKind::Run,
-                command: "python3 main.py".to_string(),
+                command: format!("{} main.py", py_bin),
                 cwd: None,
                 env: Vec::new(),
                 port: None,

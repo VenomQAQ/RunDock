@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { X, Terminal, Sparkles, Keyboard, CheckCircle2, CircleDot, Wrench } from "lucide-react";
 import { RunDockLogo } from "./RunDockLogo";
+import { formatShortcut, modKey } from "../utils/platform";
 
 interface HelpModalProps {
   onClose: () => void;
@@ -177,7 +178,7 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
 
             <p className="text-[12px]" style={{ color: "var(--text-secondary)" }}>
               <strong style={{ color: "var(--text-primary)" }}>运行与编译不限语言：</strong>
-              底层通过本机登录 Shell（zsh）执行命令，只要本机已安装对应环境，Java（Maven/Gradle）、Python（uvicorn/uv/conda）、PHP（artisan/composer）、Go、Rust 等均可手动添加命令运行与打包。
+              底层通过本机 Shell（macOS 使用登录 zsh，Windows 使用 cmd.exe）执行命令，只要本机已安装对应环境，Java（Maven/Gradle）、Python（uvicorn/uv/conda）、PHP（artisan/composer）、Go、Rust 等均可手动添加命令运行与打包。
             </p>
 
             <div
@@ -285,8 +286,8 @@ export const HelpModal: React.FC<HelpModalProps> = ({ onClose }) => {
               style={{ color: "var(--text-secondary)" }}
             >
               {[
-                { keys: ["⌘ K"], desc: "快速聚焦并搜索项目" },
-                { keys: ["⌘ + 单击"], desc: "在浏览器打开日志链接" },
+                { keys: [formatShortcut("K")], desc: "快速聚焦并搜索项目" },
+                { keys: [`${modKey} + 单击`], desc: "在浏览器打开日志链接" },
                 { keys: ["拖选 / 悬停"], desc: "划选复制日志，悬停快捷复制链接" },
                 { keys: ["↑ / ↓", "Ctrl+C"], desc: "交互终端切历史命令或中断执行" },
               ].map((item) => (
